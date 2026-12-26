@@ -492,5 +492,61 @@ footer p{margin-bottom:.7em}
   });
 })();
 </script>
+
+<script>
+/* Hidden measurement only: no visible text, layout or behaviour changes. */
+(function(){
+  var params = new URLSearchParams(window.location.search);
+  function utm(){
+    return {
+      utm_source: params.get('utm_source') || '',
+      utm_medium: params.get('utm_medium') || '',
+      utm_campaign: params.get('utm_campaign') || '',
+      utm_content: params.get('utm_content') || ''
+    };
+  }
+  function send(name, extra){
+    if (typeof window.gtag !== 'function') return;
+    var payload = utm();
+    if (extra) Object.keys(extra).forEach(function(k){ payload[k] = extra[k]; });
+    payload.transport_type = 'beacon';
+    window.gtag('event', name, payload);
+  }
+  document.addEventListener('click', function(e){
+    var link = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+    if (!link) return;
+    var host = '';
+    try { host = new URL(link.href).hostname; } catch (err) { return; }
+    if (host !== 'yvhi5g1f.com' && host.slice(-13) !== '.yvhi5g1f.com') return;
+    send('click_to_store', {
+      button_text: (link.textContent || '').replace(/\s+/g, ' ').trim()
+    });
+  }, true);
+  var items = Array.prototype.slice.call(document.querySelectorAll('.friction'));
+  var started = false;
+  var completed = false;
+  items.forEach(function(item){
+    item.addEventListener('click', function(){
+      var selected = items.filter(function(b){
+        return b.getAttribute('aria-pressed') === 'true';
+      }).length;
+      if (!started) {
+        started = true;
+        send('checklist_start', { items_selected: selected });
+        if (typeof window.fbq === 'function') window.fbq('trackCustom', 'ChecklistStart', utm());
+      }
+      if (items.length === 6 && selected === items.length) {
+        if (!completed) {
+          completed = true;
+          send('checklist_complete', { items_selected: selected });
+          if (typeof window.fbq === 'function') window.fbq('trackCustom', 'ChecklistComplete', utm());
+        }
+      } else {
+        completed = false;
+      }
+    });
+  });
+})();
+</script>
 </body>
 </html>
